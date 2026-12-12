@@ -1,15 +1,24 @@
 (() => {
     const peruBounds = [[-18.35, -81.35], [-0.03, -68.65]];
+    const avisoNoDisponible = "El mapa no está disponible en este momento. Puedes seguir usando el resto de la aplicación.";
+    const timeoutCargaTeselas = 10000;
 
     document.querySelectorAll(".mapa-componente").forEach((contenedor) => {
-        const canvas = contenedor.querySelector(".mapa-canvas");
-        const aviso = contenedor.querySelector(".mapa-aviso");
+        try {
+            inicializarMapa(contenedor);
+        } catch (error) {
+            informarFalloMapa(contenedor, "No se pudo inicializar el mapa.", error);
+        }
+    });
 
+    function inicializarMapa(contenedor) {
         if (!window.L) {
-            aviso.textContent = "El mapa no está disponible. Compruebe su conexión e inténtelo de nuevo.";
+            informarFalloMapa(contenedor, "La librería Leaflet no está disponible.");
             return;
         }
 
+        const canvas = contenedor.querySelector(".mapa-canvas");
+        const aviso = contenedor.querySelector(".mapa-aviso");
         const centroLatitud = Number(contenedor.dataset.centroLatitud);
         const centroLongitud = Number(contenedor.dataset.centroLongitud);
         const tieneCentro = Number.isFinite(centroLatitud) && centroLatitud >= -90 && centroLatitud <= 90
@@ -20,9 +29,19 @@
             maxZoom: 19,
             attribution: "&copy; OpenStreetMap"
         });
+        let primeraTeselaCargada = false;
+        const timeoutId = window.setTimeout(() => {
+            if (!primeraTeselaCargada) {
+                informarFalloMapa(contenedor, "Las teselas del mapa no respondieron a tiempo.");
+            }
+        }, timeoutCargaTeselas);
 
-        capa.on("tileerror", () => {
-            aviso.textContent = "No se pudo cargar el mapa base; los marcadores disponibles siguen visibles.";
+        capa.on("tileload", () => {
+            primeraTeselaCargada = true;
+            window.clearTimeout(timeoutId);
+        });
+        capa.on("tileerror", (evento) => {
+            informarFalloMapa(contenedor, "Falló la carga de una tesela del mapa.", evento);
         });
         capa.addTo(mapa);
 
@@ -65,12 +84,24 @@
             mapa.fitBounds(peruBounds);
         }
 
-        if (marcadores.length === 0) {
-            aviso.textContent = "No hay sismos con coordenadas válidas para mostrar en el mapa.";
-        } else {
-            aviso.textContent = `${marcadores.length} marcador(es) con coordenadas válidas.`;
+        aviso.textContent = marcadores.length === 0
+            ? "No hay sismos con coordenadas válidas para mostrar en el mapa."
+            : `${marcadores.length} marcador(es) con coordenadas válidas.`;
+    }
+
+    function informarFalloMapa(contenedor, detalle, error) {
+        const aviso = contenedor.querySelector(".mapa-aviso");
+        if (aviso) {
+            aviso.textContent = avisoNoDisponible;
+            aviso.classList.add("mapa-aviso-error");
         }
-    });
+
+        if (error) {
+            console.error(`[mapa-sismos] ${detalle}`, error);
+        } else {
+            console.error(`[mapa-sismos] ${detalle}`);
+        }
+    }
 
     function crearResumen(datos, textoMagnitud) {
         const resumen = document.createElement("div");
