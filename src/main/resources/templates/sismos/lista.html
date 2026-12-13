@@ -11,7 +11,7 @@
         </div>
         <div class="acciones">
             <a class="boton-secundario" th:href="@{${filtro.urlMapa}}">Ver mapa</a>
-            <a sec:authorize="hasRole('ADMIN')" class="boton" th:href="@{/sismos/nuevo}">+ Registrar sismo</a>
+            <a sec:authorize="hasAnyRole('ADMIN','ANALISTA_SISMICO')" class="boton" th:href="@{/sismos/nuevo}">+ Registrar sismo</a>
         </div>
     </div>
 
@@ -123,8 +123,8 @@
                     <td><span th:class="${s.claseEstado}" th:text="${s.estado}"></span></td>
                     <td class="acciones-tabla">
                         <a th:href="@{/sismos/{id}(id=${s.id})}">Ver</a>
-                        <a sec:authorize="hasRole('ADMIN')" th:href="@{/sismos/{id}/editar(id=${s.id})}">Editar</a>
-                        <a sec:authorize="hasRole('ADMIN')" class="enlace-peligro" th:href="@{/sismos/{id}/eliminar(id=${s.id})}">Eliminar</a>
+                        <a sec:authorize="hasAnyRole('ADMIN','ANALISTA_SISMICO')" th:href="@{/sismos/{id}/editar(id=${s.id})}">Editar</a>
+                        <a sec:authorize="hasAnyRole('ADMIN','ANALISTA_SISMICO')" class="enlace-peligro" th:href="@{/sismos/{id}/eliminar(id=${s.id})}">Eliminar</a>
                     </td>
                 </tr>
                 </tbody>

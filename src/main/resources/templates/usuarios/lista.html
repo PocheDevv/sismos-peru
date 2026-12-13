@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Usuarios')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: barra('usuarios')}"></div>
+<main class="contenedor">
+    <div class="encabezado">
+        <div>
+            <h1>Usuarios y perfiles</h1>
+            <p class="subtitulo">Cada perfil ve y usa solo las funcionalidades que tiene autorizadas.</p>
+        </div>
+        <a class="boton" th:href="@{/usuarios/nuevo}">+ Nuevo usuario</a>
+    </div>
+    <th:block th:replace="~{fragments/layout :: mensajes}"></th:block>
+    <section class="tarjeta">
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                <tr><th>Usuario</th><th>Nombre</th><th>Perfil</th><th>Estado</th><th>Acciones</th></tr>
+                </thead>
+                <tbody>
+                <tr th:if="${usuarios.isEmpty()}"><td colspan="5" class="vacio">No hay usuarios registrados.</td></tr>
+                <tr th:each="u : ${usuarios}">
+                    <td th:text="${u.username}"></td>
+                    <td th:text="${u.nombre}"></td>
+                    <td th:text="${u.rolEtiqueta}"></td>
+                    <td><span class="badge" th:classappend="${u.activo} ? 'badge-activo' : 'badge-inactivo'" th:text="${u.estado}"></span></td>
+                    <td class="acciones-tabla">
+                        <a th:href="@{/usuarios/{id}/editar(id=${u.id})}">Editar</a>
+                        <form th:unless="${u.username == #authentication.name}" class="form-estado" method="post"
+                              th:action="@{/usuarios/{id}/estado(id=${u.id})}">
+                            <button class="boton-enlace" type="submit" th:text="${u.activo} ? 'Desactivar' : 'Activar'"></button>
+                        </form>
+                        <span th:if="${u.username == #authentication.name}" class="nota">Su cuenta</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="tarjeta">
+        <h2 class="titulo-tarjeta">Qué puede hacer cada perfil</h2>
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                <tr><th>Perfil</th><th>Ver listas, detalles y dashboard</th><th>Sismos, seguimiento y estaciones</th>
+                    <th>Reportes de afectación</th><th>Catálogos, importación y usuarios</th></tr>
+                </thead>
+                <tbody>
+                <tr><td>Administrador</td><td>Sí</td><td>Registrar y editar</td><td>Registrar, editar y verificar</td><td>Sí</td></tr>
+                <tr><td>Analista sísmico</td><td>Sí</td><td>Registrar y editar</td><td>Solo ver</td><td>No</td></tr>
+                <tr><td>Evaluador de daños</td><td>Sí</td><td>Solo ver</td><td>Registrar, editar y verificar</td><td>No</td></tr>
+                <tr><td>Consulta</td><td>Sí</td><td>Solo ver</td><td>Solo ver</td><td>No</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

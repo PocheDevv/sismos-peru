@@ -153,9 +153,13 @@ CREATE TABLE seguimiento_sismo (
 );
 
 -- ---------------------------------------------------------------------
--- Usuarios (HU-19): la contraseña se guarda solo como hash BCrypt.
--- ADMIN registra, edita y elimina; CONSULTA solo puede ver.
--- Credenciales de prueba en el README.
+-- Usuarios (HU-19 y HU-36): la contraseña se guarda solo como hash BCrypt.
+-- ADMIN: todo, incluidos usuarios, catálogos e importación.
+-- ANALISTA_SISMICO: sismos, seguimiento y estaciones.
+-- EVALUADOR_DANOS: reportes de afectación.
+-- CONSULTA: solo puede ver.
+-- Credenciales de prueba: admin y consulta en el README;
+-- analista / Analista2026! y evaluador / Evaluador2026!.
 -- ---------------------------------------------------------------------
 CREATE TABLE usuario (
     id            BIGINT       PRIMARY KEY AUTO_INCREMENT,
@@ -165,10 +169,12 @@ CREATE TABLE usuario (
     rol           VARCHAR(20)  NOT NULL,
     estado        VARCHAR(10)  NOT NULL DEFAULT 'ACTIVO',
     CONSTRAINT uq_usuario_username UNIQUE (username),
-    CONSTRAINT chk_usuario_rol CHECK (rol IN ('ADMIN', 'CONSULTA')),
+    CONSTRAINT chk_usuario_rol CHECK (rol IN ('ADMIN', 'ANALISTA_SISMICO', 'EVALUADOR_DANOS', 'CONSULTA')),
     CONSTRAINT chk_usuario_estado CHECK (estado IN ('ACTIVO', 'INACTIVO'))
 );
 
 INSERT INTO usuario (username, nombre, password_hash, rol, estado) VALUES
 ('admin',    'Administrador del sistema', '$2a$10$w1CcxLk1lkPc06dtmY7Ttu01WLtTo/UnF/QFNDeGmoLVT21ib5DTq', 'ADMIN',    'ACTIVO'),
-('consulta', 'Usuario de consulta',       '$2a$10$UwaH4A17yY/Ylyu0d6dWvuoOstCthihQAo1cAkYBdCgkz6MG946cK', 'CONSULTA', 'ACTIVO');
+('consulta', 'Usuario de consulta',       '$2a$10$UwaH4A17yY/Ylyu0d6dWvuoOstCthihQAo1cAkYBdCgkz6MG946cK', 'CONSULTA', 'ACTIVO'),
+('analista', 'Analista sísmico',          '$2a$10$I99LN5AhuGrSPNN7daYNe.iATCnRX15.AXKqHTw1SS1UjhV9VYq0u', 'ANALISTA_SISMICO', 'ACTIVO'),
+('evaluador', 'Evaluador de daños',       '$2a$10$NpFC.OhA/I4OkkMANUm64ePPUCg7MHQjSnnej3XTjNJX1tW.7BpI6', 'EVALUADOR_DANOS', 'ACTIVO');

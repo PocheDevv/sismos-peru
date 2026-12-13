@@ -11,27 +11,38 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * HU-19, HU-37 y HU-38: autenticación con login propio y autorización por rol.
+ * HU-19, HU-36, HU-37 y HU-38: autenticación con login propio y autorización por rol.
  * <ul>
  *   <li>Sin sesión: solo /login y los recursos estáticos; el resto redirige al login.</li>
- *   <li>CONSULTA: puede ver listas, detalles y el dashboard.</li>
- *   <li>ADMIN: además registra, edita, elimina, cambia estados e importa CSV.</li>
+ *   <li>Todos los roles: ven listas, detalles y el dashboard.</li>
+ *   <li>ANALISTA_SISMICO: registra y edita sismos, su seguimiento y las estaciones.</li>
+ *   <li>EVALUADOR_DANOS: registra, edita y verifica reportes de afectación.</li>
+ *   <li>ADMIN: todo lo anterior, más usuarios, catálogos e importación de CSV.</li>
  * </ul>
- * Toda petición POST cambia datos, así que exige ADMIN.
+ * Lo que no está en esta lista se niega (denyAll).
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    /** Pantallas GET que solo abre el administrador (formularios y confirmaciones). */
-    private static final String[] PANTALLAS_ADMIN = {
-            "/importacion/**",
-            "/sismos/nuevo", "/sismos/*/editar", "/sismos/*/eliminar",
-            "/sismos/*/reportes/nuevo", "/sismos/*/reportes/*/editar",
-            "/sismos/*/seguimientos/nuevo",
+    private static final String ADMIN = RolSistema.ADMIN.name();
+    private static final String ANALISTA = RolSistema.ANALISTA_SISMICO.name();
+    private static final String EVALUADOR = RolSistema.EVALUADOR_DANOS.name();
+    private static final String[] TODOS = {ADMIN, ANALISTA, EVALUADOR, RolSistema.CONSULTA.name()};
+
+    private static final String[] SOLO_ADMIN = {
+            "/usuarios/**", "/importacion/**",
             "/ubigeos/nuevo", "/ubigeos/*/editar", "/ubigeos/*/eliminar",
-            "/estaciones/nuevo", "/estaciones/*/editar",
             "/tipos-alerta/nuevo", "/tipos-dano/nuevo"
+    };
+    private static final String[] PANTALLAS_EVALUADOR = {"/sismos/*/reportes/nuevo", "/sismos/*/reportes/*/editar"};
+    private static final String[] PANTALLAS_ANALISTA = {
+            "/sismos/nuevo", "/sismos/*/editar", "/sismos/*/eliminar", "/sismos/*/seguimientos/nuevo",
+            "/estaciones/nuevo", "/estaciones/*/editar"
+    };
+    private static final String[] CONSULTAS = {
+            "/", "/dashboard", "/sismos/**", "/reportes/**", "/ubigeos/**",
+            "/estaciones/**", "/tipos-alerta/**", "/tipos-dano/**"
     };
 
     @Bean
@@ -45,9 +56,14 @@ public class SecurityConfig {
                         // también cuando llega reenviado desde un POST que se le negó.
                         .requestMatchers("/acceso-denegado").authenticated()
                         .requestMatchers(HttpMethod.POST, "/logout").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/**").hasRole("ADMIN")
-                        .requestMatchers(PANTALLAS_ADMIN).hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                        .requestMatchers(SOLO_ADMIN).hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/ubigeos/**", "/tipos-alerta/**", "/tipos-dano/**").hasRole(ADMIN)
+                        .requestMatchers(PANTALLAS_EVALUADOR).hasAnyRole(ADMIN, EVALUADOR)
+                        .requestMatchers(HttpMethod.POST, "/sismos/*/reportes", "/sismos/*/reportes/**").hasAnyRole(ADMIN, EVALUADOR)
+                        .requestMatchers(PANTALLAS_ANALISTA).hasAnyRole(ADMIN, ANALISTA)
+                        .requestMatchers(HttpMethod.POST, "/sismos/**", "/estaciones/**").hasAnyRole(ADMIN, ANALISTA)
+                        .requestMatchers(HttpMethod.GET, CONSULTAS).hasAnyRole(TODOS)
+                        .anyRequest().denyAll())
                 .formLogin(login -> login
                         .loginPage("/login")
                         .defaultSuccessUrl("/", true)
