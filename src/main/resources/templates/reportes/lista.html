@@ -96,7 +96,7 @@
                     <td><span th:class="${r.claseEstado}" th:text="${r.estado}"></span></td>
                     <td class="texto-largo" th:text="${r.descripcion}"></td>
                     <td class="acciones-tabla">
-                        <a sec:authorize="hasRole('ADMIN')" th:unless="${r.cerrado}" th:href="@{/sismos/{s}/reportes/{id}/editar(s=${r.sismo.id}, id=${r.id})}">Editar</a>
+                        <a sec:authorize="hasAnyRole('ADMIN','EVALUADOR_DANOS')" th:unless="${r.cerrado}" th:href="@{/sismos/{s}/reportes/{id}/editar(s=${r.sismo.id}, id=${r.id})}">Editar</a>
                         <span th:if="${r.cerrado}" class="nota">Sin cambios</span>
                     </td>
                 </tr>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${usuario == null} ? 'Nuevo usuario' : 'Editar usuario')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: barra('usuarios')}"></div>
+<main class="contenedor" th:with="esEditar=${usuario != null}">
+    <p class="breadcrumb"><a th:href="@{/usuarios}">Usuarios</a> / <span th:text="${esEditar} ? 'Editar ' + ${usuario.username} : 'Nuevo'"></span></p>
+    <h1 th:text="${esEditar} ? 'Editar usuario ' + ${usuario.username} : 'Nuevo usuario'"></h1>
+    <p class="subtitulo">Los campos marcados con * son obligatorios. La contraseña se guarda cifrada (BCrypt).</p>
+    <form method="post" th:object="${usuarioForm}" novalidate class="formulario-corto"
+          th:action="${esEditar} ? @{/usuarios/{id}(id=${usuario.id})} : @{/usuarios}">
+        <div th:replace="~{fragments/layout :: erroresFormulario(${esEditar} ? 'guardar el usuario' : 'registrar el usuario')}"></div>
+        <section class="tarjeta">
+            <div class="formulario-grid dos-columnas">
+                <label>
+                    <span class="campo-obligatorio">Usuario</span>
+                    <input th:field="*{username}" maxlength="40" placeholder="Ej. jperez" autocomplete="off"
+                           th:readonly="${esEditar}" th:errorclass="campo-error">
+                    <span class="ayuda-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+                    <span class="ayuda" th:unless="${#fields.hasErrors('username')}"
+                          th:text="${esEditar} ? 'El usuario no se puede cambiar.' : 'Letras, números, punto, guion y guion bajo.'"></span>
+                </label>
+                <label>
+                    <span class="campo-obligatorio">Nombre completo</span>
+                    <input th:field="*{nombre}" maxlength="100" th:errorclass="campo-error">
+                    <span class="ayuda-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+                </label>
+                <label>
+                    <span class="campo-obligatorio">Perfil</span>
+                    <select th:field="*{rol}" th:errorclass="campo-error">
+                        <option value="">Seleccione</option>
+                        <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.etiqueta}"></option>
+                    </select>
+                    <span class="ayuda-error" th:if="${#fields.hasErrors('rol')}" th:errors="*{rol}"></span>
+                </label>
+                <label>
+                    <span class="campo-obligatorio">Estado</span>
+                    <select th:field="*{estado}" th:errorclass="campo-error">
+                        <option value="ACTIVO">ACTIVO</option>
+                        <option value="INACTIVO">INACTIVO</option>
+                    </select>
+                    <span class="ayuda-error" th:if="${#fields.hasErrors('estado')}" th:errors="*{estado}"></span>
+                    <span class="ayuda" th:unless="${#fields.hasErrors('estado')}">Un usuario inactivo no puede iniciar sesión.</span>
+                </label>
+                <label>
+                    <span th:class="${esEditar} ? '' : 'campo-obligatorio'"
+                          th:text="${esEditar} ? 'Nueva contraseña (opcional)' : 'Contraseña'"></span>
+                    <input type="password" th:field="*{password}" maxlength="72" autocomplete="new-password" th:errorclass="campo-error">
+                    <span class="ayuda-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                    <span class="ayuda" th:unless="${#fields.hasErrors('password')}"
+                          th:text="${esEditar} ? 'Déjela vacía para conservar la actual. Mínimo 8 caracteres.' : 'Mínimo 8 caracteres.'"></span>
+                </label>
+            </div>
+        </section>
+        <div class="acciones">
+            <button class="boton" type="submit" th:text="${esEditar} ? 'Guardar cambios' : 'Registrar usuario'"></button>
+            <a class="boton-secundario" th:href="@{/usuarios}">Cancelar</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

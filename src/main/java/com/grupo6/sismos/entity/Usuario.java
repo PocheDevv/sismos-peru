@@ -1,5 +1,6 @@
 package com.grupo6.sismos.entity;
 
+import com.grupo6.sismos.security.RolSistema;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -8,15 +9,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * HU-19: usuario del sistema. La contraseña se guarda solo como hash BCrypt.
- * Roles: ADMIN (registra, edita y elimina) y CONSULTA (solo puede ver).
+ * HU-19 y HU-36: usuario del sistema. La contraseña se guarda solo como hash BCrypt.
+ * Los roles posibles están en {@link RolSistema}.
  */
 @Entity
 @Table(name = "usuario")
 public class Usuario {
-
-    public static final String ROL_ADMIN = "ADMIN";
-    public static final String ROL_CONSULTA = "CONSULTA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,6 +34,14 @@ public class Usuario {
 
     @Column(nullable = false, length = 10)
     private String estado;
+
+    public boolean isActivo() {
+        return EstadoRegistro.ACTIVO.equals(estado);
+    }
+
+    public String getRolEtiqueta() {
+        return RolSistema.esValido(rol) ? RolSistema.valueOf(rol).getEtiqueta() : rol;
+    }
 
     public Long getId() {
         return id;

@@ -28,13 +28,17 @@
         <a th:href="@{/tipos-dano}" th:classappend="${seccion == 'danos'} ? 'activo'">Tipos de daño</a>
         <a th:href="@{/importacion}" th:classappend="${seccion == 'importacion'} ? 'activo'"
            sec:authorize="hasRole('ADMIN')">Importar CSV</a>
+        <a th:href="@{/usuarios}" th:classappend="${seccion == 'usuarios'} ? 'activo'"
+           sec:authorize="hasRole('ADMIN')">Usuarios</a>
     </nav>
     <!-- HU-19 y HU-38: usuario en sesión, su perfil y cerrar sesión (POST con token CSRF) -->
     <div class="sesion" sec:authorize="isAuthenticated()">
         <span class="sesion-usuario">
             <strong sec:authentication="name">usuario</strong>
             <span sec:authorize="hasRole('ADMIN')">Administrador</span>
-            <span sec:authorize="!hasRole('ADMIN')">Consulta</span>
+            <span sec:authorize="hasRole('ANALISTA_SISMICO')">Analista sísmico</span>
+            <span sec:authorize="hasRole('EVALUADOR_DANOS')">Evaluador de daños</span>
+            <span sec:authorize="hasRole('CONSULTA')">Consulta</span>
         </span>
         <form method="post" th:action="@{/logout}">
             <button type="submit" class="boton-salir">Cerrar sesión</button>
