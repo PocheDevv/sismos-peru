@@ -1,4 +1,4 @@
-# SismosPerú — MVP (PA4)
+# SismosPerú — MVP final (Evaluación Integral)
 
 Sistema de Gestión de Sismos del Perú en **Spring Boot 3.5 + Thymeleaf + Spring Data JPA + Spring Security + MySQL**.
 Curso Desarrollo de Aplicaciones Empresariales Avanzado · NRC 3703 · Grupo 6.
@@ -6,7 +6,7 @@ Curso Desarrollo de Aplicaciones Empresariales Avanzado · NRC 3703 · Grupo 6.
 ## Puesta en marcha (cada integrante, una sola vez)
 
 1. Ejecutar `database/01_schema.sql` en MySQL Workbench o DBeaver (script completo). Crea la base
-   `sismos_peru`, todas las tablas y los 2 usuarios de prueba.
+   `sismos_peru`, todas las tablas y los 4 usuarios de prueba.
 2. Copiar `src/main/resources/application-local.properties.example` como
    `src/main/resources/application-local.properties` y escribir su usuario y contraseña de MySQL.
    Ese archivo está en `.gitignore`: **la contraseña nunca se sube al repositorio**.
@@ -18,16 +18,22 @@ Curso Desarrollo de Aplicaciones Empresariales Avanzado · NRC 3703 · Grupo 6.
    2. **Tipos de alerta** → `tipo_alerta.csv` (4).
    3. **Tipos de daño** → `tipo_dano.csv` (7).
 6. (Opcional) Ejecutar `database/02_datos_demo.sql` para cargar 10 estaciones y 30 sismos de prueba.
+7. (Opcional) En **Importar sismos**, cargar `datos/historico_sismos.csv`: 305 sismos históricos que se
+   procesan en segundo plano con hilos (300 se importan y 5 se rechazan a propósito para ver los motivos).
 
-¿Ya tenía la base de la PA3 con datos y no quiere borrarla? Ejecute solo `database/03_seguridad.sql`,
-que agrega la tabla `usuario` sin tocar lo demás.
+¿Ya tenía la base con datos y no quiere borrarla? Si viene de la PA3, ejecute `database/03_seguridad.sql`
+(agrega la tabla `usuario`); si viene de la PA4, ejecute `database/04_roles.sql` (agrega los roles nuevos).
 
-## Usuarios de prueba (HU-19)
+## Usuarios de prueba (HU-19 y HU-36)
 
 | Usuario | Contraseña | Rol | Qué puede hacer |
 |---|---|---|---|
-| `admin` | `Admin2026!` | ADMIN | Todo: registrar, editar, eliminar, cambiar estados e importar CSV |
-| `consulta` | `Consulta2026!` | CONSULTA | Solo ver listas, detalles y el dashboard |
+| `admin` | `Admin2026!` | ADMIN | Todo, incluidos usuarios, catálogos e importación del ubigeo |
+| `analista` | `Analista2026!` | ANALISTA_SISMICO | Sismos, seguimiento, estaciones e importación del histórico de sismos |
+| `evaluador` | `Evaluador2026!` | EVALUADOR_DANOS | Registrar, editar y verificar reportes de afectación |
+| `consulta` | `Consulta2026!` | CONSULTA | Solo ver listas, detalles, dashboard y mapa |
+
+El administrador crea más usuarios, les asigna un perfil y activa o desactiva cuentas en **Usuarios** (HU-36).
 
 Las contraseñas están guardadas como hash **BCrypt** en la tabla `usuario`, nunca en texto plano.
 Son credenciales de laboratorio, solo para la demostración.
@@ -35,11 +41,10 @@ Son credenciales de laboratorio, solo para la demostración.
 **Reglas de acceso** (`security/SecurityConfig`):
 
 - Sin sesión, cualquier ruta redirige a `/login`.
-- Toda petición POST y las pantallas de registrar, editar, eliminar e importar exigen el rol ADMIN.
-- Si el usuario CONSULTA intenta una acción de administrador, ve la página **Acceso denegado** (403, HU-37).
-- En las vistas, los botones de administrador se ocultan con `sec:authorize="hasRole('ADMIN')"`.
-  **Si agregan un botón que cambia datos, pónganle ese atributo** y, si es una pantalla GET nueva,
-  agréguenla a `PANTALLAS_ADMIN` en `SecurityConfig`.
+- Cada pantalla y cada POST se permite solo a los roles que la usan; lo que no está en la lista se niega (`denyAll`).
+- Si un usuario intenta algo que su perfil no permite, ve la página **Acceso denegado** (403, HU-37).
+- En las vistas, los botones se ocultan con `sec:authorize="hasAnyRole(...)"` según el perfil.
+  **Una pantalla nueva queda bloqueada hasta agregarla a `SecurityConfig` con sus roles.**
 
 ## Estado de las historias de usuario
 
@@ -85,6 +90,9 @@ Son credenciales de laboratorio, solo para la demostración.
 | 4 | HU-32 | Filtrar los sismos mostrados en el mapa | Nick | ✅ |
 | 4 | HU-33 | Identificar la magnitud en el marcador | Nick | ✅ |
 | 4 | HU-34 | Ver la ubicación del sismo en su detalle | Nick | ✅ |
+| Final | HU-36 | Gestionar usuarios y asignar perfiles (4 roles) | Víctor | ✅ |
+| Final | HU-35 | Recibir un aviso si el servicio de mapas no está disponible | Nick | ✅ |
+| Final | HU-20 | Importar el histórico de sismos con hilos y barra de progreso | Cristian | ✅ |
 
 ## Modelo de datos
 
@@ -166,5 +174,7 @@ Reglas del equipo: una rama por HU desde `main` actualizado, Pull Request para u
 | `/estaciones` | Estaciones de monitoreo (HU-10, HU-11) |
 | `/tipos-alerta`, `/tipos-dano` | Maestros: listar, registrar, activar o desactivar |
 | `/importacion` | Importar el ubigeo oficial, `tipo_alerta.csv` y `tipo_dano.csv` (solo ADMIN) |
+| `/importacion-sismos` | Importar el histórico de sismos en segundo plano con barra de progreso (HU-20; ADMIN y ANALISTA) |
+| `/usuarios` | Registrar, editar, activar y desactivar usuarios (HU-36; solo ADMIN) |
 | `/login`, `/logout` (POST) | Iniciar y cerrar sesión |
 | `/acceso-denegado` | Aviso cuando el rol no tiene permiso (403) |

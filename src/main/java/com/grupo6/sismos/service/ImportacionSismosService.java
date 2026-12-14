@@ -33,8 +33,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ImportacionSismosService {
@@ -93,7 +91,11 @@ public class ImportacionSismosService {
         solicitud.setFechaInicio(LocalDateTime.now());
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    /**
+     * Procesa una fila. No abre una transacción propia: cada sismo se guarda en la transacción de
+     * SismoService.registrar, así una fila rechazada (por ejemplo, un código ya registrado) se deshace
+     * sola y no detiene el resto de la importación.
+     */
     public void procesarFila(String importacionId, LectorCsv.Linea linea,
                              Map<String, Integer> indices, int totalColumnasEncabezado,
                              Set<String> codigosEnArchivo) {

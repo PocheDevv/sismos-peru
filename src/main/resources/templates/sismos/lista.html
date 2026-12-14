@@ -118,7 +118,7 @@
                     <td th:text="${#temporals.format(s.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
                     <td th:text="'M ' + ${#numbers.formatDecimal(s.magnitud, 1, 1)}"></td>
                     <td th:text="${#numbers.formatDecimal(s.profundidad, 1, 0)} + ' km'"></td>
-                    <td th:text="${s.ubigeo.ubicacionCompleta}"></td>
+                    <td class="texto-ajustable" th:text="${s.ubigeo.ubicacionCompleta}"></td>
                     <td><span th:class="${s.tipoAlerta.claseColor}" th:text="${s.tipoAlerta.nombre}"></span></td>
                     <td><span th:class="${s.claseEstado}" th:text="${s.estado}"></span></td>
                     <td class="acciones-tabla">
