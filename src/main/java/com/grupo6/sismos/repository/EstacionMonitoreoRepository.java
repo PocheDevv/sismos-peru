@@ -18,6 +18,8 @@ public interface EstacionMonitoreoRepository extends JpaRepository<EstacionMonit
     boolean existsByCodigoIgnoreCaseAndIdNot(String codigo, Long id);
 
     long countByUbigeoId(Long ubigeoId);
+    
+    java.util.Optional<EstacionMonitoreo> findByCodigoIgnoreCase(String codigo);
 
     @Query("""
             SELECT e FROM EstacionMonitoreo e

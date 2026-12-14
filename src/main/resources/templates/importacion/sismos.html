@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Importar histórico de sismos')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: barra('importacion-sismos')}"></div>
+<main class="contenedor">
+    <h1>Importación masiva del histórico de sismos</h1>
+    <p class="subtitulo">Envía un archivo CSV a la cola de procesamiento concurrente; el sistema permanece disponible mientras un hilo en segundo plano valida y registra los sismos.</p>
+
+    <div th:replace="~{fragments/layout :: mensajes}"></div>
+
+    <section class="tarjeta formulario-corto">
+        <h2 class="titulo-tarjeta">Cargar archivo CSV</h2>
+        <form method="post" th:action="@{/importacion-sismos}" enctype="multipart/form-data">
+            <div class="formulario-grid">
+                <label>
+                    <span class="campo-obligatorio">Archivo de sismos (.csv)</span>
+                    <input type="file" name="archivo" accept=".csv,text/csv" required>
+                    <span class="ayuda">La primera fila debe ser el encabezado (separado por <code>,</code> o <code>;</code>).</span>
+                </label>
+            </div>
+            <div class="acciones" style="margin-top: 16px;">
+                <button class="boton" type="submit">Iniciar importación</button>
+                <a class="boton boton-secundario" th:href="@{/importacion-sismos/plantilla}">Descargar plantilla CSV</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="tarjeta">
+        <h2 class="titulo-tarjeta">Últimas importaciones</h2>
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>Archivo / Usuario</th>
+                    <th>Hilo ejecutor</th>
+                    <th>Solicitada</th>
+                    <th>Estado</th>
+                    <th style="min-width: 170px;">Progreso</th>
+                    <th>Resultado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="imp : ${importaciones}" th:attr="data-id=${imp.id},data-estado=${imp.estado}">
+                    <td>
+                        <strong th:text="${imp.nombreArchivo}">archivo.csv</strong><br>
+                        <small th:text="${imp.usuarioSolicitante}">analista</small>
+                    </td>
+                    <td><code class="hilo" th:text="${imp.hiloEjecutor}">SismosImport-1</code></td>
+                    <td th:text="${#temporals.format(imp.fechaSolicitud, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                    <td>
+                        <span class="badge estado"
+                              th:classappend="${imp.estado.name() == 'COMPLETADO'} ? ' badge-cerrado' : (${imp.estado.name() == 'ERROR' or imp.estado.name() == 'COMPLETADO_CON_ERRORES'} ? ' badge-seguimiento' : ' badge-evaluacion')"
+                              th:text="${imp.estado}">PENDIENTE</span>
+                    </td>
+                    <td>
+                        <div style="background: #e2e8f0; border-radius: 6px; overflow: hidden; height: 20px;">
+                            <div class="progreso"
+                                 th:style="|width: ${imp.porcentaje}%; background: #2563eb; color: #fff; text-align: center; font-size: 12px; line-height: 20px; transition: width 0.3s;|"
+                                 th:text="${imp.procesadas + ' / ' + imp.totalFilas}">0 / 0</div>
+                        </div>
+                    </td>
+                    <td class="resultado" style="white-space: normal;">
+                        <span th:text="${imp.exitosas + ' correctas, ' + imp.rechazadas + ' rechazadas'}">0 correctas</span>
+                        <small style="display: block; color: #b91c1c;" th:if="${imp.mensajeError}" th:text="${imp.mensajeError}"></small>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(importaciones)}">
+                    <td colspan="6" style="text-align: center; padding: 20px;">Aún no se ha registrado ninguna importación de sismos.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(importaciones) and !#lists.isEmpty(importaciones[0].detalleRechazadas)}" style="margin-top: 20px;">
+            <h3 class="titulo-tarjeta" th:text="'Detalle de filas rechazadas (' + ${importaciones[0].nombreArchivo} + ')'"></h3>
+            <div class="tabla-scroll">
+                <table>
+                    <thead><tr><th>Línea</th><th>Código</th><th>Motivo del rechazo</th></tr></thead>
+                    <tbody>
+                    <tr th:each="f : ${importaciones[0].detalleRechazadas}">
+                        <td th:text="${f.linea}"></td>
+                        <td th:text="${f.codigo.isEmpty()} ? '—' : ${f.codigo}"></td>
+                        <td style="white-space: normal;" th:text="${f.motivo}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="tarjeta">
+        <h2 class="titulo-tarjeta">Columnas requeridas en el CSV</h2>
+        <p><code>codigo,fecha_hora,magnitud,profundidad,latitud,longitud,ubigeo,tipo_alerta,estacion,intensidad,referencia</code></p>
+        <p class="nota">Cada fila se procesa en una transacción independiente reutilizando las validaciones de <strong>HU-04</strong> (código único, magnitud &gt; 0 y &le; 10, profundidad &ge; 0, coordenadas válidas y fecha no futura) y los catálogos activos de ubigeos (<strong>HU-09</strong>), tipos de alerta y estaciones (<strong>HU-11</strong>). Las columnas <code>estacion</code>, <code>intensidad</code> y <code>referencia</code> son opcionales.</p>
+    </section>
+</main>
+
+<script>
+    const activas = [...document.querySelectorAll('tr[data-estado="PENDIENTE"], tr[data-estado="PROCESANDO"]')];
+    if (activas.length) {
+        const actualizar = () => activas.forEach(async fila => {
+            const respuesta = await fetch(`/importacion-sismos/${fila.dataset.id}/estado`);
+            if (!respuesta.ok) return;
+            const dato = await respuesta.json();
+            fila.dataset.estado = dato.estado;
+            fila.querySelector('.hilo').textContent = dato.hiloEjecutor;
+            fila.querySelector('.estado').textContent = dato.estado;
+            const barra = fila.querySelector('.progreso');
+            barra.style.width = `${dato.porcentaje}%`;
+            barra.textContent = `${dato.procesadas} / ${dato.totalFilas}`;
+            fila.querySelector('.resultado').innerHTML =
+                `<span>${dato.exitosas} correctas, ${dato.rechazadas} rechazadas</span>` +
+                (dato.mensajeError ? `<small style="display:block;color:#b91c1c;">${dato.mensajeError}</small>` : '');
+            if (dato.estado !== 'PENDIENTE' && dato.estado !== 'PROCESANDO') {
+                window.location.reload();
+            }
+        });
+        setInterval(actualizar, 800);
+    }
+</script>
+</body>
+</html>

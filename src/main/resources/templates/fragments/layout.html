@@ -28,6 +28,8 @@
         <a th:href="@{/tipos-dano}" th:classappend="${seccion == 'danos'} ? 'activo'">Tipos de daño</a>
         <a th:href="@{/importacion}" th:classappend="${seccion == 'importacion'} ? 'activo'"
            sec:authorize="hasRole('ADMIN')">Importar CSV</a>
+        <a th:href="@{/importacion-sismos}" th:classappend="${seccion == 'importacion-sismos'} ? 'activo'"
+   sec:authorize="hasAnyRole('ADMIN', 'ANALISTA_SISMICO')">Importar sismos</a>
         <a th:href="@{/usuarios}" th:classappend="${seccion == 'usuarios'} ? 'activo'"
            sec:authorize="hasRole('ADMIN')">Usuarios</a>
     </nav>

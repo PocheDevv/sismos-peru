@@ -9,6 +9,8 @@ public interface TipoAlertaRepository extends JpaRepository<TipoAlerta, Long> {
     List<TipoAlerta> findAllByOrderByPrioridadAscCodigoAsc();
 
     List<TipoAlerta> findByEstadoOrderByPrioridadAsc(String estado);
+    
+    java.util.Optional<TipoAlerta> findByCodigoIgnoreCase(String codigo);
 
     boolean existsByCodigoIgnoreCase(String codigo);
 }
