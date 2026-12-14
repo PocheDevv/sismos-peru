@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Acceso denegado')}"></head>
 <body>
 <div th:replace="~{fragments/layout :: barra('')}"></div>
@@ -7,8 +7,12 @@
     <section class="tarjeta confirmacion">
         <h1>Acceso denegado</h1>
         <p class="subtitulo">Su usuario no tiene permiso para realizar esta acción.</p>
-        <p>Solo el administrador puede registrar, editar, eliminar, cambiar estados o importar datos.
-            Con el perfil de consulta puede revisar sismos, reportes, catálogos y el dashboard.</p>
+        <p>Cada perfil ve y usa solo las funciones que tiene autorizadas. Si necesita hacer esta acción,
+            pida al administrador del sistema que revise su perfil.</p>
+        <p class="nota" sec:authorize="isAuthenticated()">
+            Sesión actual: <strong sec:authentication="name"></strong>
+            (<span sec:authorize="hasRole('ADMIN')">Administrador</span><span sec:authorize="hasRole('ANALISTA_SISMICO')">Analista sísmico</span><span sec:authorize="hasRole('EVALUADOR_DANOS')">Evaluador de daños</span><span sec:authorize="hasRole('CONSULTA')">Consulta</span>).
+        </p>
         <div class="acciones">
             <a class="boton" th:href="@{/sismos}">Ir a sismos</a>
             <a class="boton-secundario" href="javascript:history.back()">Volver</a>
