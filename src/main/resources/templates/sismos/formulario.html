@@ -13,6 +13,11 @@
     </p>
     <h1 th:text="${esEditar} ? 'Editar sismo ' + ${sismo.codigo} : 'Registrar sismo'"></h1>
     <p class="subtitulo">Los campos marcados con * son obligatorios. El ubigeo y la alerta deben estar activos.</p>
+    <div class="alerta alerta-info" th:if="${origenUsgs != null}">
+        <strong>Datos traídos del USGS</strong> (evento <span th:text="${origenUsgs.id}"></span>,
+        <span th:text="${origenUsgs.lugar}"></span>). Elija la ubicación (departamento, provincia y distrito),
+        revise los datos y registre el sismo.
+    </div>
 
     <form method="post" th:object="${sismoForm}" novalidate
           th:action="${esEditar} ? @{/sismos/{id}(id=${sismo.id})} : @{/sismos}">

@@ -7,6 +7,9 @@ import com.grupo6.sismos.service.SeguimientoService;
 import com.grupo6.sismos.service.SismoService;
 import com.grupo6.sismos.service.TipoAlertaService;
 import com.grupo6.sismos.service.UbigeoService;
+import com.grupo6.sismos.service.UsgsService;
+import com.grupo6.sismos.dto.usgs.SismoUsgs;
+import com.grupo6.sismos.web.error.ServicioExternoException;
 import com.grupo6.sismos.web.error.ReglaNegocioException;
 import com.grupo6.sismos.web.form.SismoFiltro;
 import com.grupo6.sismos.web.form.SismoForm;
@@ -30,16 +33,19 @@ public class SismoController {
     private final EstacionService estacionService;
     private final ReporteDanoService reporteDanoService;
     private final SeguimientoService seguimientoService;
+    private final UsgsService usgsService;
 
     public SismoController(SismoService sismoService, UbigeoService ubigeoService,
                            TipoAlertaService tipoAlertaService, EstacionService estacionService,
-                           ReporteDanoService reporteDanoService, SeguimientoService seguimientoService) {
+                           ReporteDanoService reporteDanoService, SeguimientoService seguimientoService,
+                           UsgsService usgsService) {
         this.sismoService = sismoService;
         this.ubigeoService = ubigeoService;
         this.tipoAlertaService = tipoAlertaService;
         this.estacionService = estacionService;
         this.reporteDanoService = reporteDanoService;
         this.seguimientoService = seguimientoService;
+        this.usgsService = usgsService;
     }
 
     @GetMapping
@@ -67,9 +73,25 @@ public class SismoController {
         return "sismos/mapa";
     }
 
+    /** Con ?usgs=<id> el formulario llega precargado con un sismo de la API del USGS (HU-43). */
     @GetMapping("/nuevo")
-    public String nuevo(Model model) {
-        cargarFormulario(model, new SismoForm(), null);
+    public String nuevo(@RequestParam(required = false) String usgs, Model model, RedirectAttributes redirect) {
+        SismoForm form = new SismoForm();
+        if (usgs != null && !usgs.isBlank()) {
+            try {
+                SismoUsgs sismoUsgs = usgsService.buscar(usgs.trim());
+                if (sismoUsgs.isRegistrado()) {
+                    redirect.addFlashAttribute("error", "El sismo " + sismoUsgs.getCodigoSistema() + " ya está registrado en el sistema.");
+                    return "redirect:/usgs";
+                }
+                form = usgsService.formularioDesde(sismoUsgs);
+                model.addAttribute("origenUsgs", sismoUsgs);
+            } catch (ServicioExternoException error) {
+                redirect.addFlashAttribute("error", error.getMessage());
+                return "redirect:/usgs";
+            }
+        }
+        cargarFormulario(model, form, null);
         return "sismos/formulario";
     }
 

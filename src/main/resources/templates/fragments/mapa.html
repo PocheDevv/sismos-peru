@@ -18,5 +18,23 @@
         <span><i class="mapa-muestra magnitud-alta"></i> M ≥ 6</span>
     </div>
 </div>
+<!-- HU-43: sismos de la API del USGS; el enlace del marcador abre la página del evento en el USGS -->
+<div th:fragment="visualizadorUsgs(sismos)" class="mapa-componente"
+     th:attr="data-centro-latitud=${null},data-centro-longitud=${null},data-zoom=5">
+    <div class="mapa-canvas" role="application" aria-label="Mapa de sismos del USGS"></div>
+    <p class="mapa-aviso" role="status" aria-live="polite">Cargando mapa…</p>
+    <div class="mapa-datos" hidden>
+        <div th:each="s : ${sismos}" th:if="${s.tieneCoordenadasValidas and s.magnitud != null}"
+             th:attr="data-latitud=${s.latitud},data-longitud=${s.longitud},data-magnitud=${s.magnitud},data-profundidad=${s.profundidad},
+                      data-fecha=${#temporals.format(s.fechaHora, 'dd/MM/yyyy HH:mm')},
+                      data-referencia=${s.lugar} ?: 'Sin referencia',
+                      data-url=${s.url} ?: '#'"></div>
+    </div>
+    <div class="mapa-leyenda" aria-label="Escala de magnitud">
+        <span><i class="mapa-muestra magnitud-baja"></i> M &lt; 4</span>
+        <span><i class="mapa-muestra magnitud-media"></i> M 4–5.9</span>
+        <span><i class="mapa-muestra magnitud-alta"></i> M ≥ 6</span>
+    </div>
+</div>
 </body>
 </html>

@@ -93,6 +93,7 @@ Son credenciales de laboratorio, solo para la demostración.
 | Final | HU-36 | Gestionar usuarios y asignar perfiles (4 roles) | Víctor | ✅ |
 | Final | HU-35 | Recibir un aviso si el servicio de mapas no está disponible | Nick | ✅ |
 | Final | HU-20 | Importar el histórico de sismos con hilos y barra de progreso | Cristian | ✅ |
+| Final | HU-43 | Consultar sismos reales del Perú desde la API del USGS y registrarlos | José | ✅ |
 
 ## Modelo de datos
 
@@ -159,6 +160,15 @@ Ejemplos completos: `SismoController` + `SismoService` + `SismoForm` + `template
 Reglas del equipo: una rama por HU desde `main` actualizado, Pull Request para unir, no subir
 `application-local.properties`, `target/` ni `.idea/`, y sin líneas "Co-Authored-By" en los commits.
 
+## API externa (HU-43)
+
+La pantalla **Sismos reales (USGS)** consume en vivo el servicio FDSN Event del USGS
+(`https://earthquake.usgs.gov/fdsnws/event/1/query`, formato GeoJSON, sin clave) con `RestClient`
+(`service/UsgsService`). Filtra la zona del Perú por fechas y magnitud mínima, marca los que ya están
+registrados y permite registrarlos con el formulario precargado (solo falta elegir el ubigeo). Si el
+servicio no responde en 10 segundos, la pantalla muestra un aviso y el resto del sistema sigue funcionando.
+Necesita internet.
+
 ## Rutas
 
 | Ruta | Qué hace |
@@ -176,5 +186,6 @@ Reglas del equipo: una rama por HU desde `main` actualizado, Pull Request para u
 | `/importacion` | Importar el ubigeo oficial, `tipo_alerta.csv` y `tipo_dano.csv` (solo ADMIN) |
 | `/importacion-sismos` | Importar el histórico de sismos en segundo plano con barra de progreso (HU-20; ADMIN y ANALISTA) |
 | `/usuarios` | Registrar, editar, activar y desactivar usuarios (HU-36; solo ADMIN) |
+| `/usgs` | Sismos reales del Perú desde la API pública del USGS, con mapa y opción de registrarlos (HU-43; registrar: ADMIN y ANALISTA) |
 | `/login`, `/logout` (POST) | Iniciar y cerrar sesión |
 | `/acceso-denegado` | Aviso cuando el rol no tiene permiso (403) |

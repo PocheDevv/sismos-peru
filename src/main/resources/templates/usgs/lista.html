@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: headMapa('Sismos USGS')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: barra('sismos')}"></div>
+<main class="contenedor">
+    <p class="breadcrumb"><a th:href="@{/sismos}">Sismos</a> / Sismos reales (USGS)</p>
+    <div class="encabezado">
+        <div>
+            <h1>Sismos reales del Perú (USGS)</h1>
+            <p class="subtitulo">Consulta en vivo a la API pública del Servicio Geológico de los Estados Unidos (USGS).
+                Sirve para comparar con lo registrado y traer al sistema los sismos que falten.</p>
+        </div>
+        <a class="boton-secundario" th:href="@{/sismos}">Ver sismos registrados</a>
+    </div>
+
+    <th:block th:replace="~{fragments/layout :: mensajes}"></th:block>
+    <div class="alerta alerta-error" th:if="${!avisos.isEmpty()}">
+        <div th:each="aviso : ${avisos}" th:text="${aviso}"></div>
+    </div>
+
+    <section class="tarjeta">
+        <form method="get" th:action="@{/usgs}" class="filtros">
+            <label>
+                <span>Desde</span>
+                <input name="desde" type="date" th:value="${desde}">
+            </label>
+            <label>
+                <span>Hasta</span>
+                <input name="hasta" type="date" th:value="${hasta}">
+            </label>
+            <label>
+                <span>Magnitud mínima</span>
+                <input name="magnitudMinima" type="number" step="0.1" min="2.5" max="9" th:value="${magnitudMinima}">
+            </label>
+            <label>
+                <span>Zona</span>
+                <select name="soloPeru">
+                    <option value="true" th:selected="${soloPeru}">Solo Perú</option>
+                    <option value="false" th:selected="${!soloPeru}">Perú y zonas vecinas</option>
+                </select>
+            </label>
+            <div class="acciones">
+                <button class="boton" type="submit">Consultar USGS</button>
+                <a class="boton-secundario" th:href="@{/usgs}">Últimos 30 días</a>
+            </div>
+        </form>
+    </section>
+
+    <div class="alerta alerta-error" th:if="${errorServicio != null}">
+        <strong>El servicio del USGS no está disponible.</strong>
+        <div th:text="${errorServicio}"></div>
+        <div>El resto del sistema sigue funcionando con normalidad.</div>
+    </div>
+
+    <section class="tarjeta" th:if="${errorServicio == null}">
+        <div class="barra-resultados">
+            <span th:text="${sismos.size()} + ' sismo(s) del USGS · ' + ${registrados} + ' ya registrado(s) en el sistema'"></span>
+            <span class="nota" th:text="'Consultado el ' + ${#temporals.format(consultadoEn, 'dd/MM/yyyy HH:mm')} + ' · horas de Lima'"></span>
+        </div>
+        <p class="alerta alerta-info" th:if="${sismos.isEmpty()}">
+            El USGS no tiene sismos con esos filtros. Pruebe con un periodo más largo o una magnitud menor.
+        </p>
+        <div th:unless="${sismos.isEmpty()}"
+             th:replace="~{fragments/mapa :: visualizadorUsgs(${sismos})}"></div>
+    </section>
+
+    <section class="tarjeta" th:if="${errorServicio == null and !sismos.isEmpty()}">
+        <div class="tabla-scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>Fecha y hora</th>
+                    <th>Magnitud</th>
+                    <th>Profundidad</th>
+                    <th>Lugar (según USGS)</th>
+                    <th>Coordenadas</th>
+                    <th>En el sistema</th>
+                    <th>Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${sismos}">
+                    <td th:text="${#temporals.format(s.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td th:text="${s.magnitud} != null ? 'M ' + ${s.magnitud} : '—'"></td>
+                    <td th:text="${s.profundidad} != null ? ${#numbers.formatDecimal(s.profundidad, 1, 1)} + ' km' : '—'"></td>
+                    <td class="texto-ajustable" th:text="${s.lugar} ?: '—'"></td>
+                    <td th:text="${#numbers.formatDecimal(s.latitud, 1, 3)} + ', ' + ${#numbers.formatDecimal(s.longitud, 1, 3)}"></td>
+                    <td>
+                        <span th:if="${s.registrado}" class="badge badge-activo" th:text="${s.codigoSistema}"></span>
+                        <span th:unless="${s.registrado}" class="badge badge-registrado">No registrado</span>
+                    </td>
+                    <td class="acciones-tabla">
+                        <a th:if="${s.url != null}" th:href="${s.url}" target="_blank" rel="noopener">Ver en USGS</a>
+                        <a th:unless="${s.registrado}" sec:authorize="hasAnyRole('ADMIN','ANALISTA_SISMICO')"
+                           th:href="@{/sismos/nuevo(usgs=${s.id})}">Registrar</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="nota">Fuente: USGS Earthquake Hazards Program, servicio FDSN Event (earthquake.usgs.gov). Al registrar,
+            el formulario se llena con los datos del USGS; solo falta elegir la ubicación (ubigeo).</p>
+    </section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:src="@{/js/mapa-sismos.js}"></script>
+</body>
+</html>

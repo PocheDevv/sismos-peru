@@ -42,7 +42,7 @@ public class SecurityConfig {
     };
     private static final String[] CONSULTAS = {
             "/", "/dashboard", "/sismos/**", "/reportes/**", "/ubigeos/**",
-            "/estaciones/**", "/tipos-alerta/**", "/tipos-dano/**"
+            "/estaciones/**", "/tipos-alerta/**", "/tipos-dano/**", "/usgs/**"
     };
 
     @Bean

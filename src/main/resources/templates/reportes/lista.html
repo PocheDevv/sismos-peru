@@ -107,9 +107,11 @@
         <nav class="paginacion" th:if="${pagina.totalPages > 1}">
             <a th:if="${pagina.hasPrevious()}" th:href="@{${filtro.urlPagina(pagina.number)}}">‹ Anterior</a>
             <span th:unless="${pagina.hasPrevious()}" class="deshabilitado">‹ Anterior</span>
-            <th:block th:each="n : ${#numbers.sequence(1, pagina.totalPages)}">
-                <span th:if="${n == pagina.number + 1}" class="actual" th:text="${n}"></span>
-                <a th:unless="${n == pagina.number + 1}" th:href="@{${filtro.urlPagina(n)}}" th:text="${n}"></a>
+            <th:block th:each="n : ${#numbers.sequence(1, pagina.totalPages)}"
+                      th:with="actual=${pagina.number + 1}, visible=${n == 1 or n == pagina.totalPages or (n >= pagina.number - 1 and n <= pagina.number + 3)}">
+                <span th:if="${n == actual}" class="actual" th:text="${n}"></span>
+                <a th:if="${visible and n != actual}" th:href="@{${filtro.urlPagina(n)}}" th:text="${n}"></a>
+                <span th:if="${!visible and (n == actual - 3 or n == actual + 3)}" class="puntos">…</span>
             </th:block>
             <a th:if="${pagina.hasNext()}" th:href="@{${filtro.urlPagina(pagina.number + 2)}}">Siguiente ›</a>
             <span th:unless="${pagina.hasNext()}" class="deshabilitado">Siguiente ›</span>
